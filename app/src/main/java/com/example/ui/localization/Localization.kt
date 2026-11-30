@@ -129,8 +129,8 @@ object Localization {
         "theme_system" to "تلقائي",
         "theme_light" to "فاتح",
         "theme_dark" to "داكن",
-        "reduced_transparency_title" to "تقليل الشفافية (التباين العالي)",
-        "reduced_transparency_desc" to "استخدام أسطح صلبة لوضوح أكبر وتوفير الطاقة",
+        "reduced_transparency_title" to "تقليل المؤثرات البصرية",
+        "reduced_transparency_desc" to "تقليل الضبابية والشفافية والحركة لوضوح أكبر وتوفير الطاقة",
         "clear_filter" to "إلغاء التصفية",
         "speed_title" to "سرعة تشغيل الفيديو",
         "subtitle_settings_title" to "تخصيص الترجمة"
@@ -264,8 +264,8 @@ object Localization {
         "theme_system" to "Auto",
         "theme_light" to "Light",
         "theme_dark" to "Dark",
-        "reduced_transparency_title" to "Reduce Transparency",
-        "reduced_transparency_desc" to "Use solid high-contrast surfaces for legibility and battery",
+        "reduced_transparency_title" to "Reduce Visual Effects",
+        "reduced_transparency_desc" to "Use frosted high-contrast surfaces and calmer motion",
         "clear_filter" to "Clear Filter",
         "speed_title" to "Playback Speed",
         "subtitle_settings_title" to "Subtitle Settings"

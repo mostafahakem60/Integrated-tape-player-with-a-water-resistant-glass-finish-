@@ -4,16 +4,16 @@
 
 # Liquid Player
 
-**An Apple-inspired Liquid Glass media player for Android — built with Kotlin, Jetpack Compose, Vitro, Media3 ExoPlayer, and Room.**
+**An Apple-inspired Liquid Glass media player for Android — built with Kotlin, Jetpack Compose, ntvien/liquid-glass, Media3 ExoPlayer, and Room.**
 
 **مشغل وسائط احترافي لنظام أندرويد بتصميم زجاجي سائل، يدعم اللغة العربية بالكامل (RTL) والإنجليزية.**
 
 <p>
   <img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Vitro-0.1.0%20Liquid%20Glass-00D2FF?style=for-the-badge" alt="Vitro" />
+  <img src="https://img.shields.io/badge/Liquid%20Glass-v0.4.0-00D2FF?style=for-the-badge" alt="Liquid Glass" />
   <img src="https://img.shields.io/badge/Media3-ExoPlayer%201.4.1-00C853?style=for-the-badge" alt="Media3 ExoPlayer" />
-  <img src="https://img.shields.io/badge/Android-SDK%2024%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android SDK" />
+  <img src="https://img.shields.io/badge/Android-SDK%2026%E2%80%9336-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android SDK" />
   <img src="https://img.shields.io/badge/i18n-Arabic%20RTL%20%7C%20English%20LTR-FF2E93?style=for-the-badge" alt="Bilingual RTL/LTR" />
 </p>
 
@@ -35,7 +35,7 @@
 
 ## Overview
 
-**Liquid Player** is a modern Android video and audio player designed around optical **Liquid Glass** surfaces powered by the [Vitro](https://github.com/itshedimisawi/vitro) rendering engine. Every screen—from the animated splash emblem and floating `WaterMorphNavigationBar` to the analytics dashboard, settings panels, and full-screen player HUD—uses coordinated refraction backdrops, adaptive Light and Dark themes, and responsive layouts tailored for phones, foldables, and tablets.
+**Liquid Player** is a modern Android video and audio player designed around adaptive **Liquid Glass** surfaces powered by [ntvien/liquid-glass](https://github.com/ntvien/liquid-glass). Every screen—from the animated splash emblem and floating `WaterMorphNavigationBar` (`LiquidTabBar`) to the analytics dashboard, settings panels, and full-screen player HUD—uses coordinated `LiquidGlassScene` rendering with automatic quality tiers (`Full` on Android 13+, `BlurOnly` on Android 12, and crisp lightweight frosted materials on Android 11 and below), dedicated Light and Dark themes, and responsive layouts tailored for phones, foldables, and tablets.
 
 Under the hood, it combines **MediaStore** local scanning (with streaming playback fallback), **Media3 ExoPlayer** with interactive touch gestures and live speech-to-text captioning, **Room** persistence for playback resume and favorites, and a procedural PCM **Water-Morph Sound Synthesizer** for tactile UI audio feedback.
 
@@ -54,7 +54,7 @@ Under the hood, it combines **MediaStore** local scanning (with streaming playba
       <br />
       <strong>Splash Screen</strong>
       <br />
-      <sub>Optical Vitro glass emblem with sweep gradient halo</sub>
+      <sub>Liquid Glass emblem with sweep gradient halo</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02_home_dark.png" width="230" alt="Media Library Dark Mode" />
@@ -126,11 +126,11 @@ Under the hood, it combines **MediaStore** local scanning (with streaming playba
 
 ## Key Features
 
-### 1. Liquid Glass Visual System (`VitroGlassKit`)
-- **Multi-Tier Refraction Backdrops**: Separates animated nebula canvases (`LocalVitroBackdrop`), scrolling content (`LocalChromeBackdrop`), and active video surfaces (`playerBackdrop`) so floating controls refract live content cleanly without recursive self-capture.
-- **Reusable Optical Components**: `GlassCard`, `GlassSurface`, `GlassButton`, `GlassIconButton`, `GlassTopBar`, `GlassDialog`, `GlassSegmentedControl`, `GlassSearchField`, `GlassSwitch`, and `GlassChip`.
-- **Water-Morph Navigation**: Floating bottom navigation bar (`WaterMorphNavigationBar`) with droplet flight arcs and splash particles on phones, switching automatically to a vertical `WaterMorphNavigationRail` on expanded tablet/foldable widths (`>= 840.dp`).
-- **Accessibility & Theme Control**: Supports **System / Light / Dark** appearance modes, **Reduced Transparency** (`Glass.Identity` high-contrast fallback), **Reduced Motion**, and minimum `48.dp` interactive targets.
+### 1. Adaptive Liquid Glass Visual System (`LiquidGlassKit`)
+- **Adaptive Rendering Tiers**: Uses `LiquidGlassScene`, `GlassLook.Auto`, and `GlassQuality` (`Full` on Android 13+, `BlurOnly` on Android 12, and lightweight frosted materials on Android 11/older) for smooth 60fps scrolling and zero shader overhead on legacy devices.
+- **Reusable Glass Components**: `GlassScaffold`, `GlassBackground`, `GlassCard`, `GlassSurface`, `GlassButton`, `GlassIconButton`, `GlassTopBar`, `GlassToolbar`, `GlassDialog`, `GlassBottomSheet`, `GlassMenu`, `GlassSegmentedControl`, `GlassSearchField`, `GlassSwitch`, `GlassSlider`, and `GlassChip`.
+- **Liquid Tab Navigation**: Floating pill-shaped `LiquidTabBar` (`WaterMorphNavigationBar`) with smooth droplet selection and audio feedback on phones, switching automatically to a vertical `WaterMorphNavigationRail` on expanded tablet/foldable widths (`>= 840.dp`).
+- **Accessibility & Theme Control**: Supports **System / Light / Dark** appearance modes, **Reduce Visual Effects** (`reduceEffects`), **Reduced Motion**, and minimum `48.dp` interactive targets.
 
 ### 2. Media3 ExoPlayer & Interactive Playback (`PlayerScreen`)
 - **Adaptive Orientation**: Automatically adjusts portrait or sensor-landscape orientation based on `VideoSize` aspect ratio.
@@ -158,7 +158,7 @@ Under the hood, it combines **MediaStore** local scanning (with streaming playba
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│                   Jetpack Compose UI + Vitro                │
+│               Jetpack Compose UI + Liquid Glass             │
 │  Splash · Home · Explore · Folders · Favorites · Settings   │
 │                  About · Media3 PlayerScreen                │
 └──────────────────────────────┬──────────────────────────────┘
@@ -179,15 +179,15 @@ Under the hood, it combines **MediaStore** local scanning (with streaming playba
 | Layer | Technology | Version |
 | :--- | :--- | :--- |
 | **Language** | Kotlin | `2.4.21` |
-| **UI Toolkit** | Jetpack Compose + Material 3 | BOM `2024.09.00` |
-| **Liquid Glass Engine** | [Vitro](https://github.com/itshedimisawi/vitro) | `0.1.0` |
+| **UI Toolkit** | Jetpack Compose + Material 3 | BOM `2026.09.00` |
+| **Liquid Glass Engine** | [ntvien/liquid-glass](https://github.com/ntvien/liquid-glass) | `v0.4.0` |
 | **Media Playback** | AndroidX Media3 (`ExoPlayer`, `UI`, `Session`) | `1.4.1` |
 | **Local Database** | AndroidX Room (`Runtime`, `KTX`, `KSP`) | `2.7.0` |
 | **Image Loading** | Coil Compose | `2.7.0` |
 | **Permissions** | Accompanist Permissions | `0.37.3` |
 | **Networking** | Retrofit / OkHttp / Moshi | `2.12.0` / `4.10.0` / `1.15.2` |
 | **Screenshot Testing** | Robolectric + Roborazzi | `4.16.1` / `1.59.0` |
-| **Android SDK** | `minSdk 24` · `compileSdk 36.1` · `targetSdk 36` | — |
+| **Android SDK** | `minSdk 26` · `compileSdk 36.1` · `targetSdk 36` | — |
 
 ---
 
@@ -205,10 +205,10 @@ app/src/
 │   │   │   ├── repository/     # MediaStore scanner & Room repository
 │   │   │   └── utility/        # MediaMetadataExtractor (frames & artwork)
 │   │   └── ui/
-│   │       ├── components/     # VitroGlassKit, WaterMorphNavigationBar, SoundSynth, SmartMediaIdentityView
+│   │       ├── components/     # LiquidGlassKit, WaterMorphNavigationBar, SoundSynth, SmartMediaIdentityView
 │   │       ├── localization/   # Arabic (RTL) & English (LTR) strings
 │   │       ├── screens/        # Splash, Home, Explore, Folders, Favorites, Settings, About, Player
-│   │       ├── theme/          # VitroThemeTokens (Light/Dark), Typography, Colors
+│   │       ├── theme/          # AppGlassTokens (Light/Dark), Typography, Colors
 │   │       └── viewmodel/      # VideoScannerViewModel, VideoPlayerViewModel
 │   └── res/
 │       ├── drawable/           # App emblem artwork & adaptive icon layers

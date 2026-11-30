@@ -56,13 +56,11 @@ import com.example.data.model.LocalVideo
 import com.example.ui.components.*
 import com.example.ui.localization.Localization
 import com.example.ui.theme.CyanGlassDark
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.viewmodel.VideoPlayerViewModel
-import io.github.itshedimisawi.vitro.Glass
-import io.github.itshedimisawi.vitro.glassBackdrop
-import io.github.itshedimisawi.vitro.glassEffectContainer
-import io.github.itshedimisawi.vitro.rememberGlassBackdrop
+import io.github.ntvien.liquidglass.GlassDefaults
+import io.github.ntvien.liquidglass.LiquidGlassScene
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -76,8 +74,13 @@ fun PlayerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playerState by viewModel.uiState.collectAsState()
-    val tokens = LocalVitroTokens.current
-    val playerBackdrop = rememberGlassBackdrop()
+    val tokens = LocalAppGlassTokens.current
+    val playerChromeStyle = GlassDefaults.chrome().copy(
+        surface = Color(0x990D121E),
+        fallbackSurface = Color(0xE00D121E),
+        contentColor = Color.White
+    )
+    val playerControlBg = Color(0x4DFFFFFF)
 
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).toFloat().coerceAtLeast(1f) }
@@ -279,22 +282,12 @@ fun PlayerScreen(
         onBackClick()
     }
 
-    Box(
+    LiquidGlassScene(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .testTag("player_screen_container")
-    ) {
-        // Video Rendering Surface registered as Vitro refraction backdrop
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (!tokens.reducedTransparency) {
-                        Modifier.glassBackdrop(playerBackdrop)
-                    } else Modifier
-                )
-        ) {
+            .testTag("player_screen_container"),
+        background = {
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
@@ -311,7 +304,310 @@ fun PlayerScreen(
                 },
                 modifier = Modifier.fillMaxSize()
             )
+        },
+        overlay = {
+            // Gesture Status Liquid Glass HUD
+            AnimatedVisibility(
+                visible = activeGestureType != null,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                GlassSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    style = playerChromeStyle,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = when (activeGestureType) {
+                                "VOLUME" -> if (volumeLevel == 0f) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp
+                                "BRIGHTNESS" -> Icons.Default.BrightnessMedium
+                                "REWIND" -> Icons.Default.FastRewind
+                                else -> Icons.Default.FastForward
+                            },
+                            contentDescription = "Gesture status",
+                            tint = CyanGlassDark,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            val gestureLabel = when (activeGestureType) {
+                                "VOLUME" -> Localization.get("volume", appLanguage)
+                                "BRIGHTNESS" -> Localization.get("brightness", appLanguage)
+                                "REWIND" -> Localization.get("rewind", appLanguage)
+                                "FORWARD" -> Localization.get("forward", appLanguage)
+                                else -> ""
+                            }
+                            Text(
+                                text = gestureLabel,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            if (activeGestureType == "VOLUME" || activeGestureType == "BRIGHTNESS") {
+                                Text(
+                                    text = "${(gestureProgressValue * 100).toInt()}%",
+                                    color = CyanGlassDark,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Floating Liquid Glass Top Header Deck
+            AnimatedVisibility(
+                visible = isControlsVisible,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                GlassSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    style = playerChromeStyle,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GlassIconButton(
+                                onClick = onBackClick,
+                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                containerColor = playerControlBg,
+                                iconTint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = video.title,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GlassIconButton(
+                                onClick = { viewModel.toggleAutoCaption() },
+                                icon = Icons.Default.ClosedCaption,
+                                contentDescription = "Auto CC",
+                                isActive = playerState.isAutoCaptionActive,
+                                tintColor = CyanGlassDark,
+                                containerColor = playerControlBg,
+                                iconTint = if (playerState.isAutoCaptionActive) CyanGlassDark else Color.White,
+                                modifier = Modifier.testTag("auto_caption_toggle_button")
+                            )
+                            GlassIconButton(
+                                onClick = { viewModel.toggleFavorite(video.path, video.title) },
+                                icon = if (playerState.isVideoFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Fav",
+                                isActive = playerState.isVideoFavorite,
+                                tintColor = NeonMagenta,
+                                containerColor = playerControlBg,
+                                iconTint = if (playerState.isVideoFavorite) NeonMagenta else Color.White
+                            )
+                            GlassIconButton(
+                                onClick = { showSubtitleDialog = true },
+                                icon = Icons.Default.Subtitles,
+                                contentDescription = "Subtitle Settings",
+                                containerColor = playerControlBg,
+                                iconTint = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Floating Liquid Glass Bottom Playback Deck
+            AnimatedVisibility(
+                visible = isControlsVisible,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                if (playerState.isLocked) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        GlassIconButton(
+                            onClick = { viewModel.toggleScreenLock() },
+                            icon = Icons.Default.LockOpen,
+                            contentDescription = "Un-Lock Screen",
+                            containerColor = Color(0x990D121E),
+                            iconTint = Color.White,
+                            size = 56.dp,
+                            iconSize = 26.dp
+                        )
+                    }
+                } else {
+                    GlassSurface(
+                        shape = RoundedCornerShape(26.dp),
+                        style = playerChromeStyle,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = formatDuration(currentPosition),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Slider(
+                                    value = currentPosition.toFloat(),
+                                    onValueChange = {
+                                        currentPosition = it.toLong()
+                                        exoPlayer.seekTo(currentPosition)
+                                    },
+                                    valueRange = 0f..totalDuration.toFloat().coerceAtLeast(1f),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = CyanGlassDark,
+                                        activeTrackColor = CyanGlassDark,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.28f)
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 10.dp)
+                                        .testTag("player_seek_slider")
+                                )
+                                Text(
+                                    text = formatDuration(totalDuration),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    GlassIconButton(
+                                        onClick = { viewModel.toggleScreenLock() },
+                                        icon = Icons.Default.Lock,
+                                        contentDescription = "Lock",
+                                        containerColor = playerControlBg,
+                                        iconTint = Color.White
+                                    )
+                                    GlassIconButton(
+                                        onClick = { showSpeedDialog = true },
+                                        icon = Icons.Default.Speed,
+                                        contentDescription = "Playback Speed",
+                                        containerColor = playerControlBg,
+                                        iconTint = Color.White
+                                    )
+                                    Text(
+                                        text = "${playerState.playbackSpeed}x",
+                                        color = CyanGlassDark,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(start = 2.dp)
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GlassIconButton(
+                                        onClick = {
+                                            val target = (exoPlayer.currentPosition - 10000).coerceAtLeast(0)
+                                            exoPlayer.seekTo(target)
+                                        },
+                                        icon = Icons.Default.Replay10,
+                                        contentDescription = "Rewind 10s",
+                                        containerColor = playerControlBg,
+                                        iconTint = Color.White,
+                                        iconSize = 26.dp
+                                    )
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(CyanGlassDark)
+                                            .clickable {
+                                                if (isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                                isPlaying = !isPlaying
+                                            }
+                                            .testTag("play_pause_button"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                            contentDescription = "Play/pause toggle",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+
+                                    GlassIconButton(
+                                        onClick = {
+                                            val target = (exoPlayer.currentPosition + 10000).coerceAtMost(totalDuration)
+                                            exoPlayer.seekTo(target)
+                                        },
+                                        icon = Icons.Default.Forward10,
+                                        contentDescription = "Fast forward 10s",
+                                        containerColor = playerControlBg,
+                                        iconTint = Color.White,
+                                        iconSize = 26.dp
+                                    )
+                                }
+
+                                GlassIconButton(
+                                    onClick = {
+                                        val activity = context as? Activity
+                                        activity?.enterPictureInPictureMode()
+                                    },
+                                    icon = Icons.Default.PictureInPicture,
+                                    contentDescription = "PiP Mode",
+                                    containerColor = playerControlBg,
+                                    iconTint = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
+    ) {
 
         // Gestures Interceptor Layer
         Box(
@@ -451,320 +747,6 @@ fun PlayerScreen(
             }
         }
 
-        // Gesture Status Liquid Glass HUD
-        AnimatedVisibility(
-            visible = activeGestureType != null,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier.align(Alignment.Center)
-        ) {
-            GlassSurface(
-                backdrop = playerBackdrop,
-                shape = RoundedCornerShape(24.dp),
-                glass = Glass.Regular,
-                dimmed = 0.45f,
-                fallbackColor = Color(0xCC0F172A),
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = when (activeGestureType) {
-                            "VOLUME" -> if (volumeLevel == 0f) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp
-                            "BRIGHTNESS" -> Icons.Default.BrightnessMedium
-                            "REWIND" -> Icons.Default.FastRewind
-                            else -> Icons.Default.FastForward
-                        },
-                        contentDescription = "Gesture status",
-                        tint = CyanGlassDark,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        val gestureLabel = when (activeGestureType) {
-                            "VOLUME" -> Localization.get("volume", appLanguage)
-                            "BRIGHTNESS" -> Localization.get("brightness", appLanguage)
-                            "REWIND" -> Localization.get("rewind", appLanguage)
-                            "FORWARD" -> Localization.get("forward", appLanguage)
-                            else -> ""
-                        }
-                        Text(
-                            text = gestureLabel,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                        if (activeGestureType == "VOLUME" || activeGestureType == "BRIGHTNESS") {
-                            Text(
-                                text = "${(gestureProgressValue * 100).toInt()}%",
-                                color = CyanGlassDark,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Floating Liquid Glass Top Header Deck
-        AnimatedVisibility(
-            visible = isControlsVisible,
-            enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            GlassSurface(
-                backdrop = playerBackdrop,
-                shape = RoundedCornerShape(24.dp),
-                glass = Glass.Regular,
-                dimmed = 0.45f,
-                fallbackColor = Color(0xCC0B1120),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassEffectContainer(spacing = 8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        GlassIconButton(
-                            onClick = onBackClick,
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            backdrop = playerBackdrop,
-                            iconTint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = video.title,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        GlassIconButton(
-                            onClick = { viewModel.toggleAutoCaption() },
-                            icon = Icons.Default.ClosedCaption,
-                            contentDescription = "Auto CC",
-                            isActive = playerState.isAutoCaptionActive,
-                            backdrop = playerBackdrop,
-                            tintColor = CyanGlassDark,
-                            iconTint = if (playerState.isAutoCaptionActive) CyanGlassDark else Color.White,
-                            modifier = Modifier.testTag("auto_caption_toggle_button")
-                        )
-                        GlassIconButton(
-                            onClick = { viewModel.toggleFavorite(video.path, video.title) },
-                            icon = if (playerState.isVideoFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "Fav",
-                            isActive = playerState.isVideoFavorite,
-                            backdrop = playerBackdrop,
-                            tintColor = NeonMagenta,
-                            iconTint = if (playerState.isVideoFavorite) NeonMagenta else Color.White
-                        )
-                        GlassIconButton(
-                            onClick = { showSubtitleDialog = true },
-                            icon = Icons.Default.Subtitles,
-                            contentDescription = "Subtitle Settings",
-                            backdrop = playerBackdrop,
-                            iconTint = Color.White
-                        )
-                    }
-                }
-            }
-        }
-
-        // Floating Liquid Glass Bottom Playback Deck
-        AnimatedVisibility(
-            visible = isControlsVisible,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            if (playerState.isLocked) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    GlassIconButton(
-                        onClick = { viewModel.toggleScreenLock() },
-                        icon = Icons.Default.LockOpen,
-                        contentDescription = "Un-Lock Screen",
-                        backdrop = playerBackdrop,
-                        iconTint = Color.White,
-                        size = 56.dp,
-                        iconSize = 26.dp
-                    )
-                }
-            } else {
-                GlassSurface(
-                    backdrop = playerBackdrop,
-                    shape = RoundedCornerShape(26.dp),
-                    glass = Glass.Regular,
-                    dimmed = 0.50f,
-                    fallbackColor = Color(0xD90B1120),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glassEffectContainer(spacing = 8.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = formatDuration(currentPosition),
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Slider(
-                                value = currentPosition.toFloat(),
-                                onValueChange = {
-                                    currentPosition = it.toLong()
-                                    exoPlayer.seekTo(currentPosition)
-                                },
-                                valueRange = 0f..totalDuration.toFloat().coerceAtLeast(1f),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = CyanGlassDark,
-                                    activeTrackColor = CyanGlassDark,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.28f)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 10.dp)
-                                    .testTag("player_seek_slider")
-                            )
-                            Text(
-                                text = formatDuration(totalDuration),
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                GlassIconButton(
-                                    onClick = { viewModel.toggleScreenLock() },
-                                    icon = Icons.Default.Lock,
-                                    contentDescription = "Lock",
-                                    backdrop = playerBackdrop,
-                                    iconTint = Color.White
-                                )
-                                GlassIconButton(
-                                    onClick = { showSpeedDialog = true },
-                                    icon = Icons.Default.Speed,
-                                    contentDescription = "Playback Speed",
-                                    backdrop = playerBackdrop,
-                                    iconTint = Color.White
-                                )
-                                Text(
-                                    text = "${playerState.playbackSpeed}x",
-                                    color = CyanGlassDark,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(start = 2.dp)
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                GlassIconButton(
-                                    onClick = {
-                                        val target = (exoPlayer.currentPosition - 10000).coerceAtLeast(0)
-                                        exoPlayer.seekTo(target)
-                                    },
-                                    icon = Icons.Default.Replay10,
-                                    contentDescription = "Rewind 10s",
-                                    backdrop = playerBackdrop,
-                                    iconTint = Color.White,
-                                    iconSize = 26.dp
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .size(54.dp)
-                                        .clip(CircleShape)
-                                        .background(CyanGlassDark)
-                                        .clickable {
-                                            if (isPlaying) exoPlayer.pause() else exoPlayer.play()
-                                            isPlaying = !isPlaying
-                                        }
-                                        .testTag("play_pause_button"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = "Play/pause toggle",
-                                        tint = Color.Black,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-
-                                GlassIconButton(
-                                    onClick = {
-                                        val target = (exoPlayer.currentPosition + 10000).coerceAtMost(totalDuration)
-                                        exoPlayer.seekTo(target)
-                                    },
-                                    icon = Icons.Default.Forward10,
-                                    contentDescription = "Fast forward 10s",
-                                    backdrop = playerBackdrop,
-                                    iconTint = Color.White,
-                                    iconSize = 26.dp
-                                )
-                            }
-
-                            GlassIconButton(
-                                onClick = {
-                                    val activity = context as? Activity
-                                    activity?.enterPictureInPictureMode()
-                                },
-                                icon = Icons.Default.PictureInPicture,
-                                contentDescription = "PiP Mode",
-                                backdrop = playerBackdrop,
-                                iconTint = Color.White
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         // Playback Error Overlay
         if (playbackError != null) {
             Box(
@@ -776,9 +758,8 @@ fun PlayerScreen(
                 GlassCard(
                     modifier = Modifier.widthIn(max = 360.dp),
                     useOpticalGlass = true,
-                    backdrop = playerBackdrop,
                     shape = RoundedCornerShape(24.dp),
-                    tintColor = Color.Black.copy(alpha = 0.55f)
+                    tintColor = Color.Black.copy(alpha = 0.72f)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -811,7 +792,6 @@ fun PlayerScreen(
                                 exoPlayer.prepare()
                                 exoPlayer.playWhenReady = true
                             },
-                            backdrop = playerBackdrop,
                             modifier = Modifier.testTag("player_retry_button")
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -822,10 +802,11 @@ fun PlayerScreen(
                 }
             }
         }
+    }
 
-        // Playback Speed Vitro Glass Dialog
-        if (showSpeedDialog) {
-            GlassDialog(
+    // Playback Speed Liquid Glass Dialog
+    if (showSpeedDialog) {
+        GlassDialog(
                 onDismissRequest = { showSpeedDialog = false },
                 title = Localization.get("speed_title", appLanguage),
                 dismissButton = {
@@ -862,7 +843,7 @@ fun PlayerScreen(
             }
         }
 
-        // Subtitle Customizer Vitro Glass Dialog
+        // Subtitle Customizer Liquid Glass Dialog
         if (showSubtitleDialog) {
             GlassDialog(
                 onDismissRequest = { showSubtitleDialog = false },
@@ -880,16 +861,12 @@ fun PlayerScreen(
                         fontSize = 12.sp
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Slider(
+                        GlassSlider(
                             value = playerState.subtitleFontSize,
                             onValueChange = {
                                 viewModel.updateSubtitleStyle(it, playerState.subtitleColor, playerState.subtitleBgColor)
                             },
                             valueRange = 12f..32f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = tokens.accentPrimary,
-                                activeTrackColor = tokens.accentPrimary
-                            ),
                             modifier = Modifier.weight(1f)
                         )
                         Text(
@@ -970,7 +947,6 @@ fun PlayerScreen(
                 }
             }
         }
-    }
 }
 
 fun formatDuration(ms: Long): String {

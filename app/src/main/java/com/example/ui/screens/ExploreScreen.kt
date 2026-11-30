@@ -34,12 +34,10 @@ import com.example.data.local.SettingsManager
 import com.example.data.model.LocalVideo
 import com.example.ui.components.*
 import com.example.ui.localization.Localization
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.viewmodel.VideoScannerViewModel
-import io.github.itshedimisawi.vitro.ScrollEdgeEffectStyle
-import io.github.itshedimisawi.vitro.glassEffectContainer
-import io.github.itshedimisawi.vitro.scrollEdgeEffect
+import io.github.ntvien.liquidglass.component.LiquidTabBarDefaults
 import kotlinx.coroutines.delay
 import java.util.*
 
@@ -65,7 +63,7 @@ fun ExploreScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val allMedia = uiState.videos
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -145,20 +143,12 @@ fun ExploreScreen(
     val favoritesCount = remember(allMedia) { allMedia.count { it.isFavorite } }
     val recentAddedCount = remember(allMedia) { allMedia.count { (System.currentTimeMillis() - (it.dateAdded * 1000L)) < 24 * 60 * 60 * 1000L * 3 } }
 
+    val bottomPadding = LiquidTabBarDefaults.contentBottomPadding() + 24.dp
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                if (!tokens.reducedTransparency) {
-                    Modifier.scrollEdgeEffect(
-                        top = 12.dp,
-                        bottom = 96.dp,
-                        style = ScrollEdgeEffectStyle.Soft
-                    )
-                } else Modifier
-            )
             .testTag("explore_screen_root"),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 128.dp)
+        contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding)
     ) {
         item {
             ExploreHeaderSection(
@@ -280,7 +270,7 @@ fun ExploreHeaderSection(
     onFilterToggle: () -> Unit,
     appLanguage: String
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val isAr = appLanguage == "ar"
 
     Column(
@@ -293,7 +283,6 @@ fun ExploreHeaderSection(
             subtitle = Localization.get("explore_subtitle", appLanguage),
             actions = {
                 Row(
-                    modifier = Modifier.glassEffectContainer(spacing = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GlassIconButton(
@@ -354,7 +343,7 @@ fun AdvancedFiltersPanel(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     GlassCard(
         useOpticalGlass = true,
@@ -509,7 +498,7 @@ fun AdvancedFiltersPanel(
 
 @Composable
 fun FilterRowLabel(label: String) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Text(
         text = label,
         fontSize = 11.sp,
@@ -547,7 +536,7 @@ fun StatisticsCarouselSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     val items = listOf(
         StatsCardData(
@@ -659,7 +648,7 @@ data class StatsCardData(
 
 @Composable
 fun AnimatedStatsCard(card: StatsCardData) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     var isHovered by remember { mutableStateOf(false) }
     val cardScale by animateFloatAsState(
         targetValue = if (isHovered && !tokens.reducedMotion) 1.04f else 1.0f,
@@ -748,7 +737,7 @@ fun SmartAnalyticsDashboardSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     if (allMedia.isEmpty()) return
 
     val totalSizeStr = getFormattedBytes(totalStorageBytes)
@@ -938,7 +927,7 @@ fun AnalyticsIndexItem(
     color: Color,
     icon: ImageVector
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -986,7 +975,7 @@ fun IntelligentRecommendationsSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     if (allMedia.isEmpty()) return
 
     val forgottenMedia = allMedia.minByOrNull { it.dateAdded }
@@ -1068,7 +1057,7 @@ fun RecommendationCard(
     rec: RecommendationItem,
     onPlayClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -1168,7 +1157,7 @@ fun ContinueMediaSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     val videosList = allMedia.filter { isVideoExtension(it.fileExtension) }
     val audiosList = allMedia.filter { !isVideoExtension(it.fileExtension) }
@@ -1234,7 +1223,7 @@ fun MediaProgressCard(
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     val simulatedProgress = remember(media.id) {
         val random = Random(media.id)
@@ -1360,7 +1349,7 @@ fun AlbumsAndArtistsSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     if (allMedia.isEmpty()) return
 
     val albums = remember(allMedia) {
@@ -1441,7 +1430,7 @@ fun AlbumItemCard(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     GlassCard(
         useOpticalGlass = false,
@@ -1522,7 +1511,7 @@ fun ArtistItemCard(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     GlassCard(
         useOpticalGlass = false,
@@ -1591,7 +1580,7 @@ fun MediaBreakdownChartsSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     if (allMedia.isEmpty()) return
 
     val videoList = allMedia.filter { isVideoExtension(it.fileExtension) }
@@ -1707,7 +1696,7 @@ fun SmartFolderExplorerSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     if (allMedia.isEmpty()) return
 
     val folderGroups = remember(allMedia) { allMedia.groupBy { it.folder } }
@@ -1797,7 +1786,7 @@ fun FilteredResultsSection(
     appLanguage: String
 ) {
     val isAr = appLanguage == "ar"
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     Column(
         modifier = Modifier
@@ -1873,7 +1862,7 @@ fun DiscoveredMediaRow(
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val isVideo = isVideoExtension(item.fileExtension)
 
     GlassCard(
@@ -1987,7 +1976,7 @@ fun PieChart(
     modifier: Modifier = Modifier
 ) {
     if (data.isEmpty()) return
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val totalSum = data.values.sum().coerceAtLeast(1f)
     val proportions = data.values.map { it / totalSum }
 
@@ -2077,7 +2066,7 @@ fun BarChart(
     modifier: Modifier = Modifier
 ) {
     if (data.isEmpty()) return
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val maxValue = data.values.maxOrNull()?.coerceAtLeast(1f) ?: 1f
 
     Column(modifier = modifier) {
@@ -2153,7 +2142,7 @@ fun LineChart(
     modifier: Modifier = Modifier
 ) {
     if (data.isEmpty()) return
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val values = data.values.toList()
     val maxValue = values.maxOrNull()?.coerceAtLeast(1f) ?: 1f
 

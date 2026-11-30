@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.components.GlassCard
 import com.example.ui.components.LiquidGlassBackground
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import kotlinx.coroutines.delay
 
@@ -36,7 +36,7 @@ fun SplashScreen(
     onNavigateToHome: () -> Unit,
     appLanguage: String = "ar"
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val scaleAnim = remember { Animatable(if (tokens.reducedMotion) 1f else 0.65f) }
     val alphaAnim = remember { Animatable(if (tokens.reducedMotion) 1f else 0f) }
 

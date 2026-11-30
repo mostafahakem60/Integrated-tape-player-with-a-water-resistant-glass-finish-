@@ -39,7 +39,7 @@ roborazzi = "1.59.0"
 firebaseBom = "34.12.0"
 secretsGradlePlugin = "2.0.1"
 media3 = "1.4.1"
-vitro = "0.1.0"
+liquidGlass = "v0.4.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -92,7 +92,7 @@ firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
 androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
-vitro = { group = "io.github.itshedimisawi", name = "vitro", version.ref = "vitro" }
+liquid-glass = { group = "com.github.ntvien", name = "liquid-glass", version.ref = "liquidGlass" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

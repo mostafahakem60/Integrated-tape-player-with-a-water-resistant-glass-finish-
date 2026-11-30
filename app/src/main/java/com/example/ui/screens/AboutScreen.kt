@@ -29,9 +29,8 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassTopBar
 import com.example.ui.localization.Localization
-import com.example.ui.theme.LocalVitroTokens
-import io.github.itshedimisawi.vitro.ScrollEdgeEffectStyle
-import io.github.itshedimisawi.vitro.scrollEdgeEffect
+import com.example.ui.theme.LocalAppGlassTokens
+import io.github.ntvien.liquidglass.component.LiquidTabBarDefaults
 
 @Composable
 fun AboutScreen(
@@ -40,7 +39,7 @@ fun AboutScreen(
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     BackHandler {
         onBackClick()
@@ -68,15 +67,6 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .then(
-                    if (!tokens.reducedTransparency) {
-                        Modifier.scrollEdgeEffect(
-                            top = 12.dp,
-                            bottom = 96.dp,
-                            style = ScrollEdgeEffectStyle.Soft
-                        )
-                    } else Modifier
-                )
                 .verticalScroll(scrollState)
         ) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -203,7 +193,7 @@ fun AboutScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     DeveloperDetailRow(label = Localization.get("main_dev", appLanguage), value = "ABN Hakem")
                     DeveloperDetailRow(label = Localization.get("prog_lang", appLanguage), value = "Kotlin")
-                    DeveloperDetailRow(label = Localization.get("ui_framework", appLanguage), value = "Jetpack Compose + Vitro")
+                    DeveloperDetailRow(label = Localization.get("ui_framework", appLanguage), value = "Jetpack Compose + Liquid Glass")
                     DeveloperDetailRow(label = Localization.get("media_engine", appLanguage), value = "ExoPlayer / Media3")
                     DeveloperDetailRow(label = Localization.get("local_db", appLanguage), value = "SQLite / Room DB")
 
@@ -221,14 +211,14 @@ fun AboutScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(136.dp))
+            Spacer(modifier = Modifier.height(LiquidTabBarDefaults.contentBottomPadding() + 28.dp))
         }
     }
 }
 
 @Composable
 fun DeveloperDetailRow(label: String, value: String) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()

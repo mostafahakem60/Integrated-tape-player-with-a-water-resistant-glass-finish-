@@ -2,35 +2,36 @@ package com.example
 
 import android.Manifest
 import android.app.Application
-import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.SettingsManager
 import com.example.data.local.VideoDatabase
 import com.example.data.repository.VideoRepository
-import com.example.ui.components.LiquidGlassBackground
+import com.example.ui.components.GlassScaffold
+import com.example.ui.components.LiquidGlassBackgroundContent
 import com.example.ui.components.WaterMorphNavigationBar
 import com.example.ui.screens.*
-import com.example.ui.theme.LocalChromeBackdrop
-import com.example.ui.theme.LocalVitroBackdrop
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.VideoPlayerViewModel
 import com.example.ui.viewmodel.VideoScannerViewModel
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.github.itshedimisawi.vitro.glassBackdrop
-import io.github.itshedimisawi.vitro.rememberGlassBackdrop
+import io.github.ntvien.liquidglass.GlassQuality
+import io.github.ntvien.liquidglass.LiquidGlassScene
+import io.github.ntvien.liquidglass.LiquidGlassTheme
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,15 +51,19 @@ class AppScreenshotsTest {
     private fun prepareTestDeps(
         language: String = "en",
         themeMode: String = "dark",
+        reducedTransparency: Boolean = false,
         seedDb: Boolean = true
     ): Triple<SettingsManager, VideoScannerViewModel, VideoPlayerViewModel> {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
+        Shadows.shadowOf(app).grantPermissions(
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        )
 
         val settingsManager = SettingsManager(app).apply {
             this.language = language
             this.themeMode = themeMode
-            this.reducedTransparency = false
+            this.reducedTransparency = reducedTransparency
             this.isSoundEnabled = false
             this.videoPreviewEnabled = false
             this.useVideoThumbnail = false
@@ -85,8 +90,12 @@ class AppScreenshotsTest {
 
         val scannerVm = VideoScannerViewModel(repo, settingsManager)
         scannerVm.setPermissionGranted(true)
-        // Allow background coroutine in refreshVideos() to settle
-        Thread.sleep(350)
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline &&
+            (scannerVm.uiState.value.isLoading || (seedDb && scannerVm.uiState.value.videos.isEmpty()))
+        ) {
+            Thread.sleep(50)
+        }
 
         val playerVm = VideoPlayerViewModel(repo, settingsManager)
         return Triple(settingsManager, scannerVm, playerVm)
@@ -97,49 +106,47 @@ class AppScreenshotsTest {
         darkTheme: Boolean,
         appLanguage: String,
         activeTab: String,
+        reducedTransparency: Boolean = false,
+        onQualityObserved: ((GlassQuality) -> Unit)? = null,
         content: @Composable () -> Unit
     ) {
-        val bgBackdrop = rememberGlassBackdrop()
-        val chromeBackdrop = rememberGlassBackdrop()
         val layoutDirection = if (appLanguage == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
 
         MyApplicationTheme(
             darkTheme = darkTheme,
-            reducedTransparency = false
+            reducedTransparency = reducedTransparency
         ) {
+            val currentQuality = LiquidGlassTheme.quality
+            SideEffect { onQualityObserved?.invoke(currentQuality) }
+
             CompositionLocalProvider(
-                LocalVitroBackdrop provides bgBackdrop,
-                LocalChromeBackdrop provides chromeBackdrop,
                 LocalLayoutDirection provides layoutDirection
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .glassBackdrop(chromeBackdrop)
-                    ) {
-                        LiquidGlassBackground {
-                            Scaffold(
-                                modifier = Modifier.fillMaxSize(),
-                                containerColor = Color.Transparent
-                            ) { paddingValues ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(paddingValues)
-                                ) {
-                                    content()
-                                }
-                            }
+                LiquidGlassScene(
+                    modifier = Modifier.fillMaxSize(),
+                    background = { LiquidGlassBackgroundContent() },
+                    overlay = {
+                        WaterMorphNavigationBar(
+                            activeTab = activeTab,
+                            onTabSelected = {},
+                            appLanguage = appLanguage,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
+                ) {
+                    GlassScaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    top = paddingValues.calculateTopPadding(),
+                                    start = paddingValues.calculateStartPadding(layoutDirection),
+                                    end = paddingValues.calculateEndPadding(layoutDirection)
+                                )
+                        ) {
+                            content()
                         }
                     }
-
-                    WaterMorphNavigationBar(
-                        activeTab = activeTab,
-                        onTabSelected = {},
-                        appLanguage = appLanguage,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
                 }
             }
         }
@@ -149,15 +156,8 @@ class AppScreenshotsTest {
     fun capture_01_splash_dark() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            val bgBackdrop = rememberGlassBackdrop()
-            val chromeBackdrop = rememberGlassBackdrop()
             MyApplicationTheme(darkTheme = true, reducedTransparency = false) {
-                CompositionLocalProvider(
-                    LocalVitroBackdrop provides bgBackdrop,
-                    LocalChromeBackdrop provides chromeBackdrop
-                ) {
-                    SplashScreen(onNavigateToHome = {}, appLanguage = "en")
-                }
+                SplashScreen(onNavigateToHome = {}, appLanguage = "en")
             }
         }
         composeTestRule.mainClock.advanceTimeBy(900)
@@ -180,6 +180,7 @@ class AppScreenshotsTest {
         }
         composeTestRule.mainClock.advanceTimeBy(600)
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("liquid_tab_bar").assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/02_home_dark.png")
     }
 
@@ -198,6 +199,7 @@ class AppScreenshotsTest {
         }
         composeTestRule.mainClock.advanceTimeBy(600)
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("liquid_tab_bar").assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/03_home_light_ar.png")
     }
 
@@ -216,6 +218,7 @@ class AppScreenshotsTest {
         }
         composeTestRule.mainClock.advanceTimeBy(600)
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("explore_screen_root").assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/04_explore_dark.png")
     }
 
@@ -271,6 +274,7 @@ class AppScreenshotsTest {
         }
         composeTestRule.mainClock.advanceTimeBy(600)
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("theme_mode_segmented").assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/07_settings_dark.png")
     }
 
@@ -287,6 +291,89 @@ class AppScreenshotsTest {
         }
         composeTestRule.mainClock.advanceTimeBy(600)
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("about_back_button").assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/08_about_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [30])
+    fun verify_android11_light_theme_fallback_quality() {
+        val (_, scannerVm, _) = prepareTestDeps(language = "en", themeMode = "light")
+        var observedQuality: GlassQuality? = null
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            ScreenShotShell(
+                darkTheme = false,
+                appLanguage = "en",
+                activeTab = "home",
+                onQualityObserved = { observedQuality = it }
+            ) {
+                HomeScreen(
+                    viewModel = scannerVm,
+                    onNavigateToPlayer = {},
+                    appLanguage = "en"
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+        assertEquals(GlassQuality.Off, observedQuality)
+        composeTestRule.onNodeWithTag("liquid_tab_bar").assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/09_home_light_api30.png")
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [30])
+    fun verify_android11_dark_theme_fallback_quality() {
+        val (_, scannerVm, _) = prepareTestDeps(language = "ar", themeMode = "dark")
+        var observedQuality: GlassQuality? = null
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            ScreenShotShell(
+                darkTheme = true,
+                appLanguage = "ar",
+                activeTab = "explore",
+                onQualityObserved = { observedQuality = it }
+            ) {
+                ExploreScreen(
+                    viewModel = scannerVm,
+                    onNavigateToPlayer = {},
+                    appLanguage = "ar"
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+        assertEquals(GlassQuality.Off, observedQuality)
+        composeTestRule.onNodeWithTag("explore_screen_root").assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/10_explore_dark_ar_api30.png")
+    }
+
+    @Test
+    fun verify_light_settings_screen_with_reduced_effects() {
+        val (_, _, playerVm) = prepareTestDeps(language = "en", themeMode = "light", reducedTransparency = true)
+        var observedQuality: GlassQuality? = null
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            ScreenShotShell(
+                darkTheme = false,
+                appLanguage = "en",
+                activeTab = "settings",
+                reducedTransparency = true,
+                onQualityObserved = { observedQuality = it }
+            ) {
+                SettingsScreen(
+                    playerViewModel = playerVm,
+                    onNavigateToAbout = {},
+                    appLanguage = "en",
+                    onLanguageChanged = {}
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+        assertEquals(GlassQuality.Off, observedQuality)
+        composeTestRule.onNodeWithTag("reduced_transparency_switch").assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(filePath = "../docs/screenshots/11_settings_light_reduced.png")
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -31,189 +30,17 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.data.local.SettingsManager
 import com.example.ui.theme.*
-import io.github.itshedimisawi.vitro.glassBackdrop
+import io.github.ntvien.liquidglass.GlassQuality
+import io.github.ntvien.liquidglass.LiquidGlassScene
+import io.github.ntvien.liquidglass.component.LiquidGradientBackground
 
 @Composable
-fun AnimatedBackgroundCanvas(
-    themeHues: List<Color>,
-    bgOpacity: Float,
-    speedFactor: Float,
-    isDark: Boolean,
+fun LiquidGlassBackgroundContent(
     modifier: Modifier = Modifier
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "LiquidGlassBackground")
-
-    val bubbleAxisX1 by infiniteTransition.animateFloat(
-        initialValue = -100f,
-        targetValue = 100f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(12000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "x1"
-    )
-    val bubbleAxisY1 by infiniteTransition.animateFloat(
-        initialValue = -50f,
-        targetValue = 150f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(15000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "y1"
-    )
-
-    val bubbleAxisX2 by infiniteTransition.animateFloat(
-        initialValue = 150f,
-        targetValue = -50f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(14000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "x2"
-    )
-    val bubbleAxisY2 by infiniteTransition.animateFloat(
-        initialValue = 150f,
-        targetValue = -100f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(11000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "y2"
-    )
-
-    val primaryAlpha = if (isDark) 0.36f else 0.28f
-    val secondaryAlpha = if (isDark) 0.34f else 0.24f
-    val ornamentAlpha = if (isDark) 0.14f else 0.18f
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .drawBehind {
-                val radius1 = size.width * 0.68f
-                val radius2 = size.width * 0.58f
-                val radius3 = size.width * 0.42f
-
-                // Nebula 1
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues[0].copy(alpha = primaryAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius1,
-                    center = this.center.copy(
-                        x = this.center.x + bubbleAxisX1 * 3.5f * speedFactor,
-                        y = this.center.y + bubbleAxisY1 * 3.5f * speedFactor
-                    )
-                )
-
-                // Nebula 2
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues.getOrElse(1) { themeHues[0] }.copy(alpha = secondaryAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius2,
-                    center = this.center.copy(
-                        x = this.center.x + bubbleAxisX2 * 3.2f * speedFactor,
-                        y = this.center.y + bubbleAxisY2 * 3.2f * speedFactor
-                    )
-                )
-
-                // Nebula 3 Ornaments
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues.getOrElse(2) { themeHues[0] }.copy(alpha = ornamentAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius3,
-                    center = this.center.copy(
-                        x = size.width * 0.8f,
-                        y = size.height * 0.2f
-                    )
-                )
-            }
-    )
-}
-
-@Composable
-fun StaticBackgroundCanvas(
-    themeHues: List<Color>,
-    bgOpacity: Float,
-    isDark: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val primaryAlpha = if (isDark) 0.34f else 0.26f
-    val secondaryAlpha = if (isDark) 0.30f else 0.22f
-    val ornamentAlpha = if (isDark) 0.12f else 0.16f
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .drawBehind {
-                val radius1 = size.width * 0.68f
-                val radius2 = size.width * 0.58f
-                val radius3 = size.width * 0.42f
-
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues[0].copy(alpha = primaryAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius1,
-                    center = this.center.copy(
-                        x = this.center.x * 0.8f,
-                        y = this.center.y * 1.1f
-                    )
-                )
-
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues.getOrElse(1) { themeHues[0] }.copy(alpha = secondaryAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius2,
-                    center = this.center.copy(
-                        x = this.center.x * 1.2f,
-                        y = this.center.y * 0.9f
-                    )
-                )
-
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            themeHues.getOrElse(2) { themeHues[0] }.copy(alpha = ornamentAlpha * bgOpacity),
-                            Color.Transparent
-                        )
-                    ),
-                    radius = radius3,
-                    center = this.center.copy(
-                        x = size.width * 0.8f,
-                        y = size.height * 0.2f
-                    )
-                )
-            }
-    )
-}
-
-@Composable
-fun LiquidGlassBackground(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val tokens = LocalVitroTokens.current
-    val backdrop = LocalVitroBackdrop.current
+    val tokens = LocalAppGlassTokens.current
     val isDark = tokens.isDark
 
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -237,162 +64,133 @@ fun LiquidGlassBackground(
     val bgType = remember(refreshKey) { settingsManager.backgroundType }
     val bgBlur = remember(refreshKey) { settingsManager.bgBlur }
     val bgOpacity = remember(refreshKey) { settingsManager.bgOpacity }
-    val bgMotionStrength = remember(refreshKey) { settingsManager.bgMotionStrength }
     val bgDim = remember(refreshKey) { settingsManager.bgDim }
     val bgAutoTheme = remember(refreshKey) { settingsManager.bgAutoTheme }
     val customBgUri = remember(refreshKey) { settingsManager.customBackgroundUri }
-    val simplifiedMode = remember(refreshKey) { settingsManager.simplifiedMode }
-    val isLowEnd = remember { settingsManager.isLowEndDevice }
 
-    val baseBgColor = if (isDark) GlassDeepBlue else SlateLightBg
+    val baseBgColor = if (isDark) DarkBgCanvas else LightBgCanvas
     val themeHues = remember(bgType, bgAutoTheme, isDark) {
         when (bgType) {
             "Aurora Glow" -> {
                 if (!isDark) {
-                    listOf(Color(0xFF06B6D4), Color(0xFF34D399), Color(0xFF38BDF8))
+                    listOf(Color(0xFFBAE6FD), Color(0xFFA7F3D0), Color(0xFFDDD6FE))
                 } else {
-                    listOf(Color(0xFF00F5D4), Color(0xFF00BBF9), Color(0xFF9B5DE5))
+                    listOf(Color(0xFF064E3B), Color(0xFF0C4A6E), Color(0xFF312E81))
                 }
             }
             "Neon Waves" -> {
                 if (!isDark) {
-                    listOf(Color(0xFFF472B6), Color(0xFF38BDF8), Color(0xFFFBBF24))
+                    listOf(Color(0xFFFBCFE8), Color(0xFFBAE6FD), Color(0xFFFDE68A))
                 } else {
-                    listOf(Color(0xFFFF007F), Color(0xFF00F0FF), Color(0xFFFFCC00))
+                    listOf(Color(0xFF500724), Color(0xFF083344), Color(0xFF422006))
                 }
             }
             "Cyber Gradient" -> {
                 if (!isDark) {
-                    listOf(Color(0xFFA78BFA), Color(0xFFF472B6), Color(0xFF60A5FA))
+                    listOf(Color(0xFFDDD6FE), Color(0xFFFBCFE8), Color(0xFFBFDBFE))
                 } else {
-                    listOf(Color(0xFF9D4EDD), Color(0xFFFF0055), Color(0xFF1E1B4B))
+                    listOf(Color(0xFF3B0764), Color(0xFF500724), Color(0xFF1E1B4B))
                 }
             }
             "Floating Particles" -> {
                 if (!isDark) {
-                    listOf(Color(0xFF93C5FD), Color(0xFFC4B5FD), Color(0xFFFFFFFF))
-                } else {
-                    listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0x66FFFFFF))
-                }
-            }
-            "Space Ambient" -> {
-                if (!isDark) {
-                    listOf(Color(0xFF818CF8), Color(0xFF38BDF8), Color(0xFFC084FC))
-                } else {
-                    listOf(Color(0xFF1D4ED8), Color(0xFF0E1A40), Color(0xFF5B21B6))
-                }
-            }
-            "Minimal Motion" -> {
-                if (!isDark) {
-                    listOf(Color(0xFFCBD5E1), Color(0xFFBAE6FD), Color(0xFFE2E8F0))
+                    listOf(Color(0xFFDBEAFE), Color(0xFFE0E7FF), Color(0xFFF1F5F9))
                 } else {
                     listOf(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF334155))
                 }
             }
+            "Space Ambient" -> {
+                if (!isDark) {
+                    listOf(Color(0xFFE0E7FF), Color(0xFFBAE6FD), Color(0xFFF3E8FF))
+                } else {
+                    listOf(Color(0xFF172554), Color(0xFF0F172A), Color(0xFF2E1065))
+                }
+            }
+            "Minimal Motion" -> {
+                if (!isDark) {
+                    listOf(Color(0xFFE2E8F0), Color(0xFFDBEAFE), Color(0xFFF1F5F9))
+                } else {
+                    listOf(Color(0xFF181B22), Color(0xFF141820), Color(0xFF1F2430))
+                }
+            }
             else -> { // "Liquid Motion"
                 if (!isDark) {
-                    listOf(Color(0xFF22D3EE), Color(0xFF818CF8), Color(0xFFF472B6))
+                    listOf(LightBlobPrimary, LightBlobSecondary, LightBlobTertiary)
                 } else {
-                    listOf(CyanGlassDark, PurpleGlassDark, NeonMagenta)
+                    listOf(DarkBlobPrimary, DarkBlobSecondary, DarkBlobTertiary)
                 }
             }
         }
     }
 
-    val isStaticMode = simplifiedMode || isLowEnd || tokens.reducedMotion || bgMotionStrength <= 0.05f
-
-    Box(modifier = modifier.fillMaxSize()) {
-        // Backdrop layer registered as Vitro refraction source for sibling foreground elements
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (backdrop != null && !tokens.reducedTransparency) {
-                        Modifier.glassBackdrop(backdrop)
-                    } else {
-                        Modifier
-                    }
-                )
-                .background(
-                    Brush.verticalGradient(
-                        if (isDark) {
-                            listOf(GlassDeepBlue, DeepSapphire, GlassDeepBlue)
-                        } else {
-                            listOf(SlateLightBg, SkyMistLight, SlateLightBg)
-                        }
-                    )
-                )
-        ) {
-            if (bgType == "Custom Wallpaper" && customBgUri.isNotEmpty()) {
-                val painter = rememberAsyncImagePainter(
-                    model = ImageRequest.Builder(context)
-                        .data(customBgUri)
-                        .crossfade(true)
-                        .build()
-                )
-                Image(
-                    painter = painter,
-                    contentDescription = "Custom Wallpaper Backdrop",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = bgOpacity
-                )
-            } else if (isStaticMode) {
-                StaticBackgroundCanvas(
-                    themeHues = themeHues,
-                    bgOpacity = bgOpacity,
-                    isDark = isDark,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                AnimatedBackgroundCanvas(
-                    themeHues = themeHues,
-                    bgOpacity = bgOpacity,
-                    speedFactor = bgMotionStrength,
-                    isDark = isDark,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            // Soft atmospheric veil
-            Box(
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(baseBgColor)
+    ) {
+        if (bgType == "Custom Wallpaper" && customBgUri.isNotEmpty()) {
+            val painter = rememberAsyncImagePainter(
+                model = ImageRequest.Builder(context)
+                    .data(customBgUri)
+                    .crossfade(true)
+                    .build()
+            )
+            Image(
+                painter = painter,
+                contentDescription = "Custom Wallpaper Backdrop",
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bgBlur > 0f) {
-                            Modifier.blur(bgBlur.dp)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            tokens.glassQuality != GlassQuality.Off &&
+                            !tokens.reduceEffects &&
+                            bgBlur > 0f
+                        ) {
+                            Modifier.blur((bgBlur * 0.4f).coerceAtMost(24f).dp)
                         } else Modifier
-                    )
-                    .background(
-                        if (isDark) Color(0x14060B18) else Color(0x1AF8FAFC)
-                    )
+                    ),
+                contentScale = ContentScale.Crop,
+                alpha = bgOpacity
             )
-
-            if (bgDim > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            if (isDark) Color.Black.copy(alpha = bgDim)
-                            else Color(0xFF0F172A).copy(alpha = bgDim * 0.45f)
-                        )
-                )
-            }
+        } else {
+            // Official ntvien/liquid-glass calm gradient background (lightweight on Android 11)
+            LiquidGradientBackground(
+                modifier = Modifier.fillMaxSize(),
+                dark = isDark,
+                baseColor = baseBgColor,
+                blobColors = themeHues
+            )
         }
 
-        // Foreground UI sibling layer
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            content = content
-        )
+        if (bgDim > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        if (isDark) Color.Black.copy(alpha = bgDim * 0.7f)
+                        else Color(0xFFF5F6F8).copy(alpha = bgDim * 0.35f)
+                    )
+            )
+        }
     }
+}
+
+@Composable
+fun LiquidGlassBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    LiquidGlassScene(
+        modifier = modifier.fillMaxSize(),
+        background = { LiquidGlassBackgroundContent() },
+        content = content
+    )
 }
 
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(20.dp),
-    borderWidth: Dp = 0.85.dp,
     useOpticalGlass: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -401,7 +199,6 @@ fun LiquidGlassCard(
         modifier = modifier,
         shape = cornerShape,
         useOpticalGlass = useOpticalGlass,
-        borderWidth = borderWidth,
         content = content
     )
 }
@@ -471,7 +268,7 @@ fun GooglePremiumLoader(
     breathingDuration: Int = 1800,
     rotationDuration: Int = 3000
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val resolvedColor = color ?: tokens.accentPrimary
     val infiniteTransition = rememberInfiniteTransition(label = "GooglePremiumLoader")
 

@@ -26,11 +26,10 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassTopBar
 import com.example.ui.localization.Localization
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.viewmodel.SelectedTab
 import com.example.ui.viewmodel.VideoScannerViewModel
-import io.github.itshedimisawi.vitro.ScrollEdgeEffectStyle
-import io.github.itshedimisawi.vitro.scrollEdgeEffect
+import io.github.ntvien.liquidglass.component.LiquidTabBarDefaults
 import java.io.File
 
 @Composable
@@ -41,7 +40,7 @@ fun FoldersScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     Column(
         modifier = modifier
@@ -100,21 +99,13 @@ fun FoldersScreen(
                 }
             }
         } else {
+            val bottomPadding = LiquidTabBarDefaults.contentBottomPadding() + 24.dp
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 152.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .then(
-                        if (!tokens.reducedTransparency) {
-                            Modifier.scrollEdgeEffect(
-                                top = 16.dp,
-                                bottom = 96.dp,
-                                style = ScrollEdgeEffectStyle.Soft
-                            )
-                        } else Modifier
-                    ),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                    .weight(1f),
+                contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -143,7 +134,7 @@ fun FolderGlassCard(
     filesLabel: String,
     onClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onClick,

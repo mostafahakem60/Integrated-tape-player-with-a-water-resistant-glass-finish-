@@ -39,9 +39,7 @@ import com.example.data.local.SettingsManager
 import com.example.data.model.LocalVideo
 import com.example.ui.components.*
 import com.example.ui.localization.Localization
-import com.example.ui.theme.LocalChromeBackdrop
-import com.example.ui.theme.LocalVitroBackdrop
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.viewmodel.SelectedTab
 import com.example.ui.viewmodel.SortOption
@@ -50,9 +48,7 @@ import com.example.ui.viewmodel.ViewMode
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-import io.github.itshedimisawi.vitro.ScrollEdgeEffectStyle
-import io.github.itshedimisawi.vitro.glassEffectContainer
-import io.github.itshedimisawi.vitro.scrollEdgeEffect
+import io.github.ntvien.liquidglass.component.LiquidTabBarDefaults
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -64,7 +60,7 @@ fun HomeScreen(
     appLanguage: String = "ar"
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     val permissionString = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Manifest.permission.READ_MEDIA_VIDEO
@@ -112,7 +108,6 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassEffectContainer(spacing = 8.dp)
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -378,15 +373,7 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    val scrollEdgeMod = if (!tokens.reducedTransparency) {
-                        Modifier.scrollEdgeEffect(
-                            top = 12.dp,
-                            bottom = 96.dp,
-                            style = ScrollEdgeEffectStyle.Soft
-                        )
-                    } else {
-                        Modifier
-                    }
+                    val bottomPadding = LiquidTabBarDefaults.contentBottomPadding() + 24.dp
 
                     Box(
                         modifier = Modifier
@@ -397,8 +384,8 @@ fun HomeScreen(
                             ViewMode.LARGE_GRID -> {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 156.dp),
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
@@ -415,8 +402,8 @@ fun HomeScreen(
                             ViewMode.COMPACT_GRID -> {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 108.dp),
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -432,8 +419,8 @@ fun HomeScreen(
                             }
                             ViewMode.DETAILED_LIST -> {
                                 LazyColumn(
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     items(displayList, key = { it.path }) { video ->
@@ -448,8 +435,8 @@ fun HomeScreen(
                             }
                             ViewMode.CARD_VIEW -> {
                                 LazyColumn(
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
                                     items(displayList, key = { it.path }) { video ->
@@ -465,8 +452,8 @@ fun HomeScreen(
                             ViewMode.THUMBNAIL_FOCUS -> {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 156.dp),
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
@@ -483,8 +470,8 @@ fun HomeScreen(
                             ViewMode.MASONRY_GRID -> {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 156.dp),
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -512,7 +499,7 @@ fun HomeScreen(
                                 ) {
                                     LazyRow(
                                         modifier = Modifier.fillMaxWidth(),
-                                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 120.dp),
+                                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = bottomPadding),
                                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
                                         items(displayList, key = { it.path }) { video ->
@@ -529,8 +516,8 @@ fun HomeScreen(
                             ViewMode.ADAPTIVE_RESPONSIVE_GRID -> {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 135.dp),
-                                    modifier = Modifier.fillMaxSize().then(scrollEdgeMod),
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 128.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -558,7 +545,7 @@ private fun MediaBadgePill(
     textColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
@@ -581,7 +568,7 @@ fun GridVideoCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -686,7 +673,7 @@ fun ListVideoCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -848,7 +835,7 @@ fun CompactGridMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -908,7 +895,7 @@ fun DetailedListMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -977,14 +964,9 @@ fun DetailedListMediaCard(
                 if (video.lastProgress > 0 && video.duration > 0) {
                     val progressRatio = (video.lastProgress.toFloat() / video.duration).coerceIn(0f, 1f)
                     Spacer(modifier = Modifier.height(6.dp))
-                    LinearProgressIndicator(
-                        progress = { progressRatio },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = NeonMagenta,
-                        trackColor = tokens.divider
+                    GlassProgressIndicator(
+                        progress = progressRatio,
+                        color = NeonMagenta
                     )
                 }
 
@@ -1017,7 +999,7 @@ fun CardViewMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -1135,14 +1117,9 @@ fun CardViewMediaCard(
                 if (video.lastProgress > 0 && video.duration > 0) {
                     val progressRatio = (video.lastProgress.toFloat() / video.duration).coerceIn(0f, 1f)
                     Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { progressRatio },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = NeonMagenta,
-                        trackColor = tokens.divider
+                    GlassProgressIndicator(
+                        progress = progressRatio,
+                        color = NeonMagenta
                     )
                 }
             }
@@ -1157,7 +1134,7 @@ fun ThumbnailFocusMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -1224,7 +1201,7 @@ fun MasonryMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -1284,7 +1261,7 @@ fun HorizontalCarouselMediaCard(
     onPlayClick: () -> Unit,
     onFavClick: () -> Unit
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     GlassCard(
         useOpticalGlass = false,
         onClick = onPlayClick,
@@ -1363,14 +1340,9 @@ fun HorizontalCarouselMediaCard(
 
                 if (video.lastProgress > 0 && video.duration > 0) {
                     val progressRatio = (video.lastProgress.toFloat() / video.duration).coerceIn(0f, 1f)
-                    LinearProgressIndicator(
-                        progress = { progressRatio },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(1.5.dp)),
-                        color = NeonMagenta,
-                        trackColor = tokens.divider
+                    GlassProgressIndicator(
+                        progress = progressRatio,
+                        color = NeonMagenta
                     )
                 }
 

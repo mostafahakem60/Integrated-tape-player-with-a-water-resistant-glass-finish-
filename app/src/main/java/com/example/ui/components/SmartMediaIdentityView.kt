@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.SettingsManager
 import com.example.data.model.LocalVideo
 import com.example.data.utility.MediaMetadataExtractor
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -217,7 +217,7 @@ fun SimplifiedPlaceholderView(
     extension: String,
     modifier: Modifier = Modifier
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val baseEnd = if (tokens.isDark) Color(0xFF131B2E) else Color(0xFFE2E8F0)
     val accent = if (isAudio) tokens.accentSecondary else tokens.accentPrimary
 
@@ -249,7 +249,7 @@ fun SimplifiedPlaceholderView(
 
 @Composable
 fun DefaultAnimatedGradientView(isAudio: Boolean) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val baseEnd = if (tokens.isDark) Color(0xFF0E172A) else Color(0xFFDCE7F5)
     val accent = if (isAudio) tokens.accentSecondary else tokens.accentPrimary
 
@@ -277,7 +277,7 @@ fun FallbackBrandingView(
     isAudio: Boolean,
     isGridView: Boolean
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     val baseColor = if (tokens.isDark) Color(0xFF0D1322) else Color(0xFFE6EEF8)
     val accent = if (isAudio) tokens.accentSecondary else tokens.accentPrimary
 

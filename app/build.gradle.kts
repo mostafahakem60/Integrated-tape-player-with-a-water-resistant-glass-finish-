@@ -12,7 +12,7 @@ android {
 
   defaultConfig {
     applicationId = "com.abnhakem.videoplayer.app.obhwvz"
-    minSdk = 24
+    minSdk = 26
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
@@ -91,7 +91,7 @@ secrets {
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
-  implementation(libs.vitro)
+  implementation(libs.liquid.glass)
   
   // Media3 (ExoPlayer) Dependencies
   implementation(libs.androidx.media3.exoplayer)

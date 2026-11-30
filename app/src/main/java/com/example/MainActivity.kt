@@ -11,11 +11,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -28,13 +26,10 @@ import com.example.data.repository.VideoRepository
 import com.example.ui.components.*
 import com.example.ui.localization.Localization
 import com.example.ui.screens.*
-import com.example.ui.theme.LocalChromeBackdrop
-import com.example.ui.theme.LocalVitroBackdrop
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.VideoPlayerViewModel
 import com.example.ui.viewmodel.VideoScannerViewModel
-import io.github.itshedimisawi.vitro.glassBackdrop
-import io.github.itshedimisawi.vitro.rememberGlassBackdrop
+import io.github.ntvien.liquidglass.LiquidGlassScene
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -77,179 +72,160 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
 
-            val bgBackdrop = rememberGlassBackdrop()
-            val chromeBackdrop = rememberGlassBackdrop()
-
             MyApplicationTheme(
                 darkTheme = isDarkTheme,
                 reducedTransparency = reducedTransparency
             ) {
+                var appLanguage by remember { mutableStateOf(settingsManager.language) }
+                var showSplash by remember { mutableStateOf(true) }
+                var currentVideoToPlay by remember { mutableStateOf<LocalVideo?>(null) }
+                var activeBottomTab by remember { mutableStateOf("home") }
+                var filteredFolderName by remember { mutableStateOf("") }
+
+                val isRtl = appLanguage == "ar"
+                val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
                 CompositionLocalProvider(
-                    LocalVitroBackdrop provides bgBackdrop,
-                    LocalChromeBackdrop provides chromeBackdrop
+                    LocalLayoutDirection provides layoutDirection
                 ) {
-                    var appLanguage by remember { mutableStateOf(settingsManager.language) }
-                    var showSplash by remember { mutableStateOf(true) }
-                    var currentVideoToPlay by remember { mutableStateOf<LocalVideo?>(null) }
-                    var activeBottomTab by remember { mutableStateOf("home") }
-                    var filteredFolderName by remember { mutableStateOf("") }
+                    if (showSplash) {
+                        SplashScreen(
+                            onNavigateToHome = { showSplash = false },
+                            appLanguage = appLanguage
+                        )
+                    } else if (currentVideoToPlay != null) {
+                        PlayerScreen(
+                            video = currentVideoToPlay!!,
+                            viewModel = playerViewModel,
+                            onBackClick = { currentVideoToPlay = null }
+                        )
+                    } else {
+                        BackHandler(enabled = filteredFolderName.isNotEmpty()) {
+                            filteredFolderName = ""
+                        }
+                        BackHandler(enabled = filteredFolderName.isEmpty() && activeBottomTab != "home" && activeBottomTab != "about") {
+                            activeBottomTab = "home"
+                        }
 
-                    val isRtl = appLanguage == "ar"
-                    val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            val useNavigationRail = maxWidth >= 840.dp
 
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides layoutDirection
-                    ) {
-                        if (showSplash) {
-                            SplashScreen(
-                                onNavigateToHome = { showSplash = false },
-                                appLanguage = appLanguage
-                            )
-                        } else if (currentVideoToPlay != null) {
-                            PlayerScreen(
-                                video = currentVideoToPlay!!,
-                                viewModel = playerViewModel,
-                                onBackClick = { currentVideoToPlay = null }
-                            )
-                        } else {
-                            BackHandler(enabled = filteredFolderName.isNotEmpty()) {
-                                filteredFolderName = ""
-                            }
-                            BackHandler(enabled = filteredFolderName.isEmpty() && activeBottomTab != "home" && activeBottomTab != "about") {
-                                activeBottomTab = "home"
-                            }
-
-                            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                val useNavigationRail = maxWidth >= 840.dp
-
-                                // Tier 2 Backdrop captures background + scrolling content for floating chrome refraction
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .then(
-                                            if (!reducedTransparency) {
-                                                Modifier.glassBackdrop(chromeBackdrop)
-                                            } else Modifier
-                                        )
-                                ) {
-                                    LiquidGlassBackground {
-                                        Scaffold(
-                                            modifier = Modifier.fillMaxSize(),
-                                            containerColor = Color.Transparent
-                                        ) { paddingValues ->
-                                            val startInset = if (useNavigationRail) 116.dp else paddingValues.calculateStartPadding(layoutDirection)
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(
-                                                        top = paddingValues.calculateTopPadding(),
-                                                        start = startInset,
-                                                        end = paddingValues.calculateEndPadding(layoutDirection)
-                                                    )
-                                            ) {
-                                                when (activeBottomTab) {
-                                                    "home" -> {
-                                                        if (filteredFolderName.isNotEmpty()) {
-                                                            Column(modifier = Modifier.fillMaxSize()) {
-                                                                GlassTopBar(
-                                                                    title = "${Localization.get("folder_prefix", appLanguage)}: ${File(filteredFolderName).name.ifEmpty { "Downloads" }}",
-                                                                    navigationIcon = {
-                                                                        GlassIconButton(
-                                                                            onClick = { filteredFolderName = "" },
-                                                                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                                                                            contentDescription = Localization.get("clear_filter", appLanguage)
-                                                                        )
-                                                                    },
-                                                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                                                )
-                                                                HomeScreen(
-                                                                    viewModel = scannerViewModel,
-                                                                    onNavigateToPlayer = { currentVideoToPlay = it },
-                                                                    modifier = Modifier.weight(1f),
-                                                                    folderPathFilter = filteredFolderName,
-                                                                    appLanguage = appLanguage
-                                                                )
-                                                            }
-                                                        } else {
-                                                            HomeScreen(
-                                                                viewModel = scannerViewModel,
-                                                                onNavigateToPlayer = { currentVideoToPlay = it },
-                                                                appLanguage = appLanguage
-                                                            )
-                                                        }
-                                                    }
-                                                    "explore" -> {
-                                                        ExploreScreen(
-                                                            viewModel = scannerViewModel,
-                                                            onNavigateToPlayer = { currentVideoToPlay = it },
-                                                            appLanguage = appLanguage
-                                                        )
-                                                    }
-                                                    "folders" -> {
-                                                        FoldersScreen(
-                                                            viewModel = scannerViewModel,
-                                                            onFolderClick = { name ->
-                                                                filteredFolderName = name
-                                                                activeBottomTab = "home"
-                                                            },
-                                                            appLanguage = appLanguage
-                                                        )
-                                                    }
-                                                    "favorites" -> {
-                                                        FavoritesScreen(
-                                                            viewModel = scannerViewModel,
-                                                            onNavigateToPlayer = { currentVideoToPlay = it },
-                                                            appLanguage = appLanguage
-                                                        )
-                                                    }
-                                                    "settings" -> {
-                                                        SettingsScreen(
-                                                            playerViewModel = playerViewModel,
-                                                            onNavigateToAbout = { activeBottomTab = "about" },
-                                                            appLanguage = appLanguage,
-                                                            onLanguageChanged = { newLang ->
-                                                                appLanguage = newLang
-                                                            },
-                                                            onRefreshFormats = { scannerViewModel.applyCurrentFilters() }
-                                                        )
-                                                    }
-                                                    "about" -> {
-                                                        AboutScreen(
-                                                            onBackClick = { activeBottomTab = "settings" },
-                                                            appLanguage = appLanguage
-                                                        )
-                                                    }
+                            LiquidGlassScene(
+                                modifier = Modifier.fillMaxSize(),
+                                background = { LiquidGlassBackgroundContent() },
+                                overlay = {
+                                    if (useNavigationRail) {
+                                        WaterMorphNavigationRail(
+                                            activeTab = activeBottomTab,
+                                            onTabSelected = { tabName ->
+                                                activeBottomTab = tabName
+                                                if (tabName != "home") {
+                                                    filteredFolderName = ""
                                                 }
+                                            },
+                                            appLanguage = appLanguage,
+                                            modifier = Modifier.align(Alignment.CenterStart)
+                                        )
+                                    } else {
+                                        WaterMorphNavigationBar(
+                                            activeTab = activeBottomTab,
+                                            onTabSelected = { tabName ->
+                                                activeBottomTab = tabName
+                                                if (tabName != "home") {
+                                                    filteredFolderName = ""
+                                                }
+                                            },
+                                            appLanguage = appLanguage,
+                                            modifier = Modifier.align(Alignment.BottomCenter)
+                                        )
+                                    }
+                                }
+                            ) {
+                                GlassScaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
+                                    val startInset = if (useNavigationRail) 116.dp else paddingValues.calculateStartPadding(layoutDirection)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(
+                                                top = paddingValues.calculateTopPadding(),
+                                                start = startInset,
+                                                end = paddingValues.calculateEndPadding(layoutDirection)
+                                            )
+                                    ) {
+                                        when (activeBottomTab) {
+                                            "home" -> {
+                                                if (filteredFolderName.isNotEmpty()) {
+                                                    Column(modifier = Modifier.fillMaxSize()) {
+                                                        GlassTopBar(
+                                                            title = "${Localization.get("folder_prefix", appLanguage)}: ${File(filteredFolderName).name.ifEmpty { "Downloads" }}",
+                                                            navigationIcon = {
+                                                                GlassIconButton(
+                                                                    onClick = { filteredFolderName = "" },
+                                                                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                                                    contentDescription = Localization.get("clear_filter", appLanguage)
+                                                                )
+                                                            },
+                                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                                        )
+                                                        HomeScreen(
+                                                            viewModel = scannerViewModel,
+                                                            onNavigateToPlayer = { currentVideoToPlay = it },
+                                                            modifier = Modifier.weight(1f),
+                                                            folderPathFilter = filteredFolderName,
+                                                            appLanguage = appLanguage
+                                                        )
+                                                    }
+                                                } else {
+                                                    HomeScreen(
+                                                        viewModel = scannerViewModel,
+                                                        onNavigateToPlayer = { currentVideoToPlay = it },
+                                                        appLanguage = appLanguage
+                                                    )
+                                                }
+                                            }
+                                            "explore" -> {
+                                                ExploreScreen(
+                                                    viewModel = scannerViewModel,
+                                                    onNavigateToPlayer = { currentVideoToPlay = it },
+                                                    appLanguage = appLanguage
+                                                )
+                                            }
+                                            "folders" -> {
+                                                FoldersScreen(
+                                                    viewModel = scannerViewModel,
+                                                    onFolderClick = { name ->
+                                                        filteredFolderName = name
+                                                        activeBottomTab = "home"
+                                                    },
+                                                    appLanguage = appLanguage
+                                                )
+                                            }
+                                            "favorites" -> {
+                                                FavoritesScreen(
+                                                    viewModel = scannerViewModel,
+                                                    onNavigateToPlayer = { currentVideoToPlay = it },
+                                                    appLanguage = appLanguage
+                                                )
+                                            }
+                                            "settings" -> {
+                                                SettingsScreen(
+                                                    playerViewModel = playerViewModel,
+                                                    onNavigateToAbout = { activeBottomTab = "about" },
+                                                    appLanguage = appLanguage,
+                                                    onLanguageChanged = { newLang ->
+                                                        appLanguage = newLang
+                                                    },
+                                                    onRefreshFormats = { scannerViewModel.applyCurrentFilters() }
+                                                )
+                                            }
+                                            "about" -> {
+                                                AboutScreen(
+                                                    onBackClick = { activeBottomTab = "settings" },
+                                                    appLanguage = appLanguage
+                                                )
                                             }
                                         }
                                     }
-                                }
-
-                                // Floating Navigation Chrome (Sibling above chromeBackdrop for genuine optical refraction)
-                                if (useNavigationRail) {
-                                    WaterMorphNavigationRail(
-                                        activeTab = activeBottomTab,
-                                        onTabSelected = { tabName ->
-                                            activeBottomTab = tabName
-                                            if (tabName != "home") {
-                                                filteredFolderName = ""
-                                            }
-                                        },
-                                        appLanguage = appLanguage,
-                                        modifier = Modifier.align(Alignment.CenterStart)
-                                    )
-                                } else {
-                                    WaterMorphNavigationBar(
-                                        activeTab = activeBottomTab,
-                                        onTabSelected = { tabName ->
-                                            activeBottomTab = tabName
-                                            if (tabName != "home") {
-                                                filteredFolderName = ""
-                                            }
-                                        },
-                                        appLanguage = appLanguage,
-                                        modifier = Modifier.align(Alignment.BottomCenter)
-                                    )
                                 }
                             }
                         }

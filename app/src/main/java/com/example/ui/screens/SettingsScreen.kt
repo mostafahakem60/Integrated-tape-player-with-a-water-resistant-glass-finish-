@@ -28,11 +28,10 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.SettingsManager
 import com.example.ui.components.*
 import com.example.ui.localization.Localization
-import com.example.ui.theme.LocalVitroTokens
+import com.example.ui.theme.LocalAppGlassTokens
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.viewmodel.VideoPlayerViewModel
-import io.github.itshedimisawi.vitro.ScrollEdgeEffectStyle
-import io.github.itshedimisawi.vitro.scrollEdgeEffect
+import io.github.ntvien.liquidglass.component.LiquidTabBarDefaults
 
 @Composable
 fun SettingsScreen(
@@ -46,7 +45,7 @@ fun SettingsScreen(
     val playerState by playerViewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val settingsManager = playerViewModel.settingsManager
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
 
     // Appearance & Accessibility states
     var themeMode by remember { mutableStateOf(settingsManager.themeMode) }
@@ -104,15 +103,6 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .then(
-                    if (!tokens.reducedTransparency) {
-                        Modifier.scrollEdgeEffect(
-                            top = 12.dp,
-                            bottom = 96.dp,
-                            style = ScrollEdgeEffectStyle.Soft
-                        )
-                    } else Modifier
-                )
                 .verticalScroll(scrollState)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -271,7 +261,7 @@ fun SettingsScreen(
                                 fontSize = 13.sp
                             )
                         }
-                        Slider(
+                        GlassSlider(
                             value = soundVolume,
                             onValueChange = { level ->
                                 soundVolume = level
@@ -279,11 +269,6 @@ fun SettingsScreen(
                                 WaterMorphSoundSynth.uiSoundVolume = level
                             },
                             valueRange = 0f..1f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = tokens.accentPrimary,
-                                activeTrackColor = tokens.accentPrimary,
-                                inactiveTrackColor = tokens.divider
-                            ),
                             modifier = Modifier.testTag("sfx_volume_slider")
                         )
                     }
@@ -664,17 +649,12 @@ fun SettingsScreen(
                         )
                     }
 
-                    Slider(
+                    GlassSlider(
                         value = playerState.subtitleFontSize,
                         onValueChange = {
                             playerViewModel.updateSubtitleStyle(it, playerState.subtitleColor, playerState.subtitleBgColor)
                         },
                         valueRange = 12f..32f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = tokens.accentPrimary,
-                            activeTrackColor = tokens.accentPrimary,
-                            inactiveTrackColor = tokens.divider
-                        ),
                         modifier = Modifier.testTag("subtitle_size_slider")
                     )
 
@@ -780,14 +760,14 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(136.dp))
+            Spacer(modifier = Modifier.height(LiquidTabBarDefaults.contentBottomPadding() + 28.dp))
         }
     }
 }
 
 @Composable
 private fun SettingsSectionHeader(title: String) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Text(
         text = title,
         fontWeight = FontWeight.Bold,
@@ -806,7 +786,7 @@ private fun SettingsSwitchRow(
     icon: ImageVector? = null,
     switchModifier: Modifier = Modifier
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -858,7 +838,7 @@ private fun SettingsSliderItem(
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>
 ) {
-    val tokens = LocalVitroTokens.current
+    val tokens = LocalAppGlassTokens.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -877,15 +857,10 @@ private fun SettingsSliderItem(
                 fontSize = 13.sp
             )
         }
-        Slider(
+        GlassSlider(
             value = value,
             onValueChange = onValueChange,
-            valueRange = valueRange,
-            colors = SliderDefaults.colors(
-                thumbColor = tokens.accentPrimary,
-                activeTrackColor = tokens.accentPrimary,
-                inactiveTrackColor = tokens.divider
-            )
+            valueRange = valueRange
         )
     }
 }
